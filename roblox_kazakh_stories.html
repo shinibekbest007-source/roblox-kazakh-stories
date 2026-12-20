@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Roblox Kazakh Stories</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#182438;--accent:#79e0c3;--muted:#aab7c9}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101827,#172b3c);color:#f4f7fb;font:15px system-ui,Arial,sans-serif}
+header{padding:18px 16px 10px;text-align:center}h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:var(--muted);font-size:13px}
+main{max-width:850px;margin:auto;padding:10px 14px 28px}
+.panel{background:rgba(24,36,56,.96);border:1px solid #31445c;border-radius:16px;padding:14px;margin:12px 0}
+label{display:block;font-weight:650;margin:0 0 8px}
+textarea{width:100%;min-height:100px;resize:vertical;border-radius:11px;border:1px solid #42566f;background:#0d1725;color:#fff;padding:12px;font:14px/1.5 system-ui}
+button{border:0;border-radius:11px;padding:12px 14px;background:var(--accent);color:#10212b;font-weight:750;font-size:14px;cursor:pointer}
+button.secondary{background:#2a3c54;color:#f4f7fb;border:1px solid #465b75}
+button:disabled{opacity:.5}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#stage{height:min(58vh,460px);min-height:270px;background:#91c9e9;border-radius:13px;overflow:hidden;position:relative}
+#stage canvas{display:block;width:100%;height:100%}
+#caption{position:absolute;left:8%;right:8%;bottom:14px;text-align:center;font-weight:800;font-size:clamp(16px,4vw,24px);text-shadow:0 2px 5px #000,0 0 10px #000;background:#08111dbb;padding:9px 12px;border-radius:10px;pointer-events:none}
+.small{font-size:12px;color:var(--muted);line-height:1.5}.status{margin-top:9px;color:var(--accent);font-size:13px;min-height:20px}
+select{background:#0d1725;color:white;border:1px solid #42566f;border-radius:9px;padding:9px}
+a{color:var(--accent)}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+</script>
+</head>
+<body>
+<header><h1>🎬 Roblox Kazakh Stories</h1><p>Қазақша оқиғаларды 3D блокты анимацияға айналдыр</p></header>
+<main>
+<section class="panel">
+<label for="story">Оқиға мәтіні</label>
+<textarea id="story">Айбар кішкентай ауылда тұратын. Бір күні ол үлкен қалаға баруды армандады. Жолда ол жаңа досымен танысып, екеуі бірге биік тауға шықты. Күн батқанда Айбар арманына бір қадам жақындағанын түсінді.</textarea>
+<div class="controls">
+<button id="build">✨ Оқиғаны көріністерге бөлу</button>
+<select id="format" aria-label="Видео форматы"><option value="landscape">16:9 көлденең</option><option value="portrait">9:16 тік формат</option></select>
+</div>
+<p class="small">Бұл алғашқы нұсқа мәтінді 4 көрініске бөліп, браузерде 3D анимация жасайды. Генеративті AI видео емес. Сахнадағы кейіпкерлер — осы жобада жасалған қарапайым блокты аватарлар.</p>
+</section>
+<section class="panel">
+<div id="stage"><div id="caption">Бастау үшін «Оқиғаны көріністерге бөлу» батырмасын бас</div></div>
+<div class="controls">
+<button id="play">▶ Анимацияны ойнату</button>
+<button id="record" class="secondary">● Видеоны жазу</button>
+<button id="stop" class="secondary" disabled>■ Жазуды тоқтату</button>
+</div>
+<div class="status" id="status">Дайын.</div>
+<p class="small">Ескерту: телефон браузері видео жазуды қолдаса, файл WebM форматында сақталады. Экранды өшірмей, осы бетті ашық ұста. Three.js кітапханасы интернеттен жүктеледі.</p>
+</section>
+</main>
+<script type="module">
+import * as THREE from 'three';
+const stage=document.getElementById('stage'), caption=document.getElementById('caption'), status=document.getElementById('status');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x8bc9e8); scene.fog=new THREE.Fog(0x8bc9e8,18,42);
+const camera=new THREE.PerspectiveCamera(42,1,.1,100); camera.position.set(0,4.8,12);
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,1.5)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; stage.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x61758a,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-5,10,7);sun.castShadow=true;scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x65a85e));ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;scene.add(ground);
+const road=new THREE.Mesh(new THREE.BoxGeometry(5,.06,45),mat(0x777d83));road.position.set(0,.01,-5);scene.add(road);
+function box(parent,w,h,d,color,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function makeAvatar(x,z,shirt,pants,skin,hat){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const torso=box(g,1.05,1.15,.52,shirt,0,1.55,0);
+ const head=box(g,.82,.82,.78,skin,0,2.55,0);
+ box(g,.12,.12,.05,0x202020,-.19,2.62,.405);box(g,.12,.12,.05,0x202020,.19,2.62,.405);
+ box(g,.32,.06,.05,0x7d3030,0,2.38,.42);
+ const armL=new THREE.Group();armL.position.set(-.67,2.0,0);g.add(armL);box(armL,.34,.95,.38,skin,0,-.42,0);
+ const armR=new THREE.Group();armR.position.set(.67,2.0,0);g.add(armR);box(armR,.34,.95,.38,skin,0,-.42,0);
+ const legL=new THREE.Group();legL.position.set(-.28,.98,0);g.add(legL);box(legL,.42,.95,.45,pants,0,-.43,0);
+ const legR=new THREE.Group();legR.position.set(.28,.98,0);g.add(legR);box(legR,.42,.95,.45,pants,0,-.43,0);
+ if(hat){box(g,.95,.18,.9,hat,0,3.02,0);box(g,.62,.28,.62,hat,0,3.22,0)}
+ return {g,armL,armR,legL,legR,torso,head};
+}
+const hero=makeAvatar(-1.4,1,0x247bd1,0x26364d,0xffc995,0xf3bd38);
+const friend=makeAvatar(1.4,-2,0x27a879,0x39485c,0xd99b6c,0x493b8e);
+function tree(x,z){const t=new THREE.Group();t.position.set(x,0,z);scene.add(t);box(t,.35,1.5,.35,0x76502d,0,.75,0);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.1,0),mat(0x25834e));crown.position.y=2; crown.castShadow=true;t.add(crown)}
+for(let i=0;i<9;i++){tree(-5-(i%2)*.8,-13+i*3);tree(5+(i%2)*.8,-12+i*3)}
+// Simple village buildings
+for(let i=0;i<3;i++){const b=new THREE.Group();b.position.set(-7+i*7,0,-9);scene.add(b);box(b,3,2.5,2.8,[0xe9c47a,0xd98b72,0x9bb8d7][i],0,1.25,0);const roof=new THREE.Mesh(new THREE.ConeGeometry(2.3,1.5,4),mat(0x914d42));roof.position.y=3.2;roof.rotation.y=Math.PI/4;roof.castShadow=true;b.add(roof);box(b,.65,1.25,.08,0x65452f,0,.62,1.45)}
+let parts=[],sceneIndex=0,start=0,playing=false,recorder=null,chunks=[];
+const fallback=['Айбар кішкентай ауылда тұратын.','Бір күні ол үлкен қалаға баруды армандады.','Жолда ол жаңа досымен танысты.','Екеуі бірге биік тауға шығып, арманына жақындады.'];
+function splitStory(){const s=document.getElementById('story').value.trim();if(!s){status.textContent='Алдымен оқиға мәтінін енгіз.';return}let sentences=s.match(/[^.!?]+[.!?]?/g)||[s];sentences=sentences.map(x=>x.trim()).filter(Boolean);parts=[0,1,2,3].map(i=>sentences[Math.floor(i*sentences.length/4)]||sentences[i]||fallback[i]);sceneIndex=0;caption.textContent=parts[0];status.textContent='4 көрініс дайын. Ойнатуға болады.'}
+document.getElementById('build').onclick=splitStory;
+function setScene(i){sceneIndex=i%4;caption.textContent=parts[sceneIndex]||fallback[sceneIndex];}
+document.getElementById('play').onclick=()=>{if(!parts.length)splitStory();playing=true;start=performance.now();status.textContent='Анимация ойнатылып жатыр.'};
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=document.getElementById('format').value==='portrait'?55:42;camera.updateProjectionMatrix()}
+document.getElementById('format').onchange=()=>{resize();camera.position.z=document.getElementById('format').value==='portrait'?15:12};
+new ResizeObserver(resize).observe(stage);resize();
+const clock=new THREE.Clock();
+function animate(now){requestAnimationFrame(animate);const t=clock.getElapsedTime();
+ hero.armL.rotation.x=Math.sin(t*4)*.35;hero.armR.rotation.x=-Math.sin(t*4)*.35;
+ friend.armL.rotation.x=-Math.sin(t*3.5)*.3;friend.armR.rotation.x=Math.sin(t*3.5)*.3;
+ hero.legL.rotation.x=Math.sin(t*4)*.22;hero.legR.rotation.x=-Math.sin(t*4)*.22;
+ hero.g.position.x=-1.4+Math.sin(t*.7)*.65;friend.g.position.z=-2+Math.sin(t*.5)*.4;
+ if(playing){const elapsed=(now-start)/1000;const idx=Math.min(3,Math.floor(elapsed/5));if(idx!==sceneIndex)setScene(idx);if(elapsed>=20){playing=false;status.textContent='Анимация аяқталды.'}}
+ camera.position.x=Math.sin(t*.18)*.7;camera.lookAt(0,1.5,-1);
+ renderer.render(scene,camera);
+}requestAnimationFrame(animate);
+document.getElementById('record').onclick=async()=>{
+ if(!renderer.domElement.captureStream||!window.MediaRecorder){status.textContent='Бұл браузер видео жазуды қолдамайды.';return}
+ if(!parts.length)splitStory();chunks=[];
+ const stream=renderer.domElement.captureStream(30);
+ const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'';
+ try{recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}catch(e){status.textContent='Жазуды бастау мүмкін болмады: '+e.message;return}
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ recorder.onstop=()=>{const blob=new Blob(chunks,{type:'video/webm'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='roblox-kazakh-story.webm';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);status.textContent='Видео дайын! Жүктелген файлдардан қара.'};
+ recorder.start();playing=true;start=performance.now();document.getElementById('record').disabled=true;document.getElementById('stop').disabled=false;status.textContent='20 секундтық видео жазылып жатыр...';
+ setTimeout(()=>{if(recorder&&recorder.state==='recording')document.getElementById('stop').click()},20000);
+};
+document.getElementById('stop').onclick=()=>{if(recorder&&recorder.state==='recording')recorder.stop();playing=false;document.getElementById('record').disabled=false;document.getElementById('stop').disabled=true};
+</script>
+</body></html>
